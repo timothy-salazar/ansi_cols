@@ -118,8 +118,8 @@ class FormatCol(MutableSequence):
         """
         lpad = lpad if lpad else self.col.lpad
         rpad = rpad if rpad else self.col.rpad
-        print('lpad', lpad)
-        print('rpad', rpad)
+        # print('lpad', lpad)
+        # print('rpad', rpad)
         result = fmt_func(x)
         if isinstance(result, str):
             fmt_x = result
