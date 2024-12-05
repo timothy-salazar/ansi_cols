@@ -1,13 +1,9 @@
 """class for a column"""
-from collections.abc import Sequence
+from collections.abc import MutableSequence
+from str_fmt_utils import default_fmt
 
-def default_fmt(x):
-    """ Returns x cast as a string
-    """
-    return str(x)
-
-class ServerCol(Sequence):
-    """server column class
+class Column(MutableSequence):
+    """column class
     
     Input:
         name: str - the name of the column
@@ -124,17 +120,6 @@ class ServerCol(Sequence):
             self.width = row_width
         return fmt_x, fmt_x_len
 
-    def __len__(self):
-        """returns length of column"""
-        return len(self.fmt_vals)
-
-    def __getitem__(self, index):
-        """returns item at index 'index', formatted so it will print as part
-        of a column of uniform width
-        """
-        lpad = self.title_lpad if index == 0 else self.lpad
-        return self.get_line(index, lpad, self.rpad)
-
     def get_line(self, index, lpad, rpad):
         """ Input:
                 index: index of the item (title is 0)
@@ -151,3 +136,25 @@ class ServerCol(Sequence):
         extra_padding = self.width - x_len
         line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
         return line
+
+    def __len__(self):
+        """returns length of column"""
+        return len(self.fmt_vals)
+
+    def __getitem__(self, index):
+        """returns item at index 'index', formatted so it will print as part
+        of a column of uniform width
+        """
+        lpad = self.title_lpad if index == 0 else self.lpad
+        return self.get_line(index, lpad, self.rpad)
+
+    def __setitem__(self, index, value):
+        pass
+
+    def __delitem__(self, index):
+        pass
+
+    def insert(self, index, value):
+        pass
+
+
