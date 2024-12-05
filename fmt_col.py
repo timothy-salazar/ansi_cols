@@ -52,8 +52,12 @@ class FormatCol(MutableSequence):
         x_fmtted = self.fmt_vals[index]
         # padding in the front
         line = ' ' * lpad + x_fmtted
-        # pad on the right to make the line fit the width of the column
-        line = line.ljust(self.width)
+        # pad on the right to make the line fit the width of the column.
+        # We're doing it this way because escape characters can screw up
+        # ljust()
+        line_len = lpad + self.display_widths[index]
+        extra_padding = self.width - line_len
+        line = line + ' ' * extra_padding
         return line
 
     def __setitem__(self, index, value):
