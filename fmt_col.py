@@ -16,20 +16,8 @@ class FormatCol(MutableSequence):
         self.display_widths = []
         self.width = 0
         # handle the header
-        self.set_header()
-
-    def set_header(self):
-        """adds the formatted column name to the fmt_vals and display_widths
-        lists (if we want a header)
-        """
         if self.col.header:
-            header, header_fmt_len = self.fmt_val(
-                    self.col.name,
-                    self.col.header_fmt,
-                    self.col.title_lpad
-                )
-            self.fmt_vals.append(header)
-            self.display_widths.append(header_fmt_len)
+            self.append(self.col.name)
 
     @property
     def size(self):
@@ -69,8 +57,15 @@ class FormatCol(MutableSequence):
         return line
 
     def __setitem__(self, index, value):
-        lpad = self.col.title_lpad if index == 0 else self.col.lpad
-        fmt = self.col.header_formatter if index == 0 else self.col.formatter
+        """ Sets the value at the given index.
+        If the index is 0, we format the value as the column header
+        """
+        if (index == 0) and self.col.header:
+            lpad = self.col.title_lpad
+            fmt = self.col.header_formatter
+        else:
+            lpad = self.col.lpad
+            fmt = self.col.formatter
         fmt_x, fmt_x_len = self.fmt_val(
                 value,
                 fmt,
@@ -89,7 +84,17 @@ class FormatCol(MutableSequence):
         self.width = self.get_width()
 
     def insert(self, index, value):
-        fmt_x, fmt_x_len = self.fmt_val(value, self.col.fmt)
+        if (index == 0) and self.col.header:
+            lpad = self.col.title_lpad
+            fmt = self.col.header_formatter
+        else:
+            lpad = self.col.lpad
+            fmt = self.col.formatter
+        fmt_x, fmt_x_len = self.fmt_val(
+                value,
+                fmt,
+                lpad
+            )
         self.fmt_vals.insert(index, fmt_x)
         self.display_widths.insert(index, fmt_x_len)
         self.width = self.get_width()
@@ -142,10 +147,6 @@ class FormatCol(MutableSequence):
         same length as every other line in this column
         """
         x_fmtted = self.fmt_vals[index]
-        # The length of the formatted value, including lpad and rpad
-        # x_len = lpad + self.display_widths[index] + rpad
-        # extra_padding = self.width - x_len
-        # line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
         line = ' ' * lpad + x_fmtted
         line = line.ljust(self.width)
         return line
