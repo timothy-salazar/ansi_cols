@@ -1,6 +1,7 @@
 """class for a column"""
 from collections.abc import MutableSequence
-from str_fmt_utils import default_fmt
+from str_fmt_utils import default_format
+from fmt_col import FormatCol
 
 class Column(MutableSequence):
     """column class
@@ -39,9 +40,10 @@ class Column(MutableSequence):
                 name: str,
                 lpad: int=2,
                 rpad: int=0,
-                fmt=default_fmt,
+                formatter=default_format,
                 title_lpad=2,
-                header_fmt=default_fmt,
+                header_formatter=default_format,
+                header=True,
             ):
         # informational attributes
         self.name = name
@@ -50,111 +52,95 @@ class Column(MutableSequence):
         self.lpad = lpad
         self.rpad = rpad
         # format functions
-        self.fmt = fmt
-        self.header_fmt = header_fmt
+        self.formatter = formatter
+        self.header_formatter = header_formatter
         # stores the rows/row info
         self.vals = []
-        self.fmt_vals = []
-        self.display_widths = []
+        # self.fmt_vals = []
+        # self.display_widths = []
         # format the name to get a header
         self.title_lpad = title_lpad
-        self.vals.append(name)
-        header, header_fmt_len = self.fmt_val(
-                name,
-                header_fmt,
-                title_lpad
-            )
-        self.fmt_vals.append(header)
-        self.display_widths.append(header_fmt_len)
         self.header = header
 
-    def add(self, x):
-        """ Input:
-                x: the item we want to add to this col
-        Adds x to rows.
-        Formats x and adds it to print_rows
+        # FormatCol - this handles the formatting.
+        # I broke it into a separate class for aesthetic reasons
+        self.fmt = FormatCol(self)
+
+        # self.vals.append(name)
+        # header, header_fmt_len = self.fmt_val(
+        #         name,
+        #         header_fmt,
+        #         title_lpad
+        #     )
+        # self.fmt_vals.append(header)
+        # self.display_widths.append(header_fmt_len)
+        # self.header = header
+
+    @property
+    def inxp(self):
+        """index plus: how much we should add to the index.
+        Because we include the header as the first item in the list (if
+        the "header" property of the parent column is True), we need to
+        adjust the index when accessing items.
         """
-        self.vals.append(x)
-        fmt_x, fmt_x_len = self.fmt_val(x, self.fmt)
-        self.fmt_vals.append(fmt_x)
-        self.display_widths.append(fmt_x_len)
-
-    def fmt_val(
-                self,
-                x,
-                fmt_func,
-                lpad = None,
-                rpad = None
-            ):
-        """ Input:
-                x: value we want to format
-                fmt_func: function - the function we'll apply to x
-            Output:
-                fmt_x: str - the formatted version of x
-                fmt_x_width: int - the display length of fmt_x
-
-        This also updates the self.width attribute if the display length of
-        fmt_x is greater than self.width
-        """
-        lpad = lpad if lpad else self.lpad
-        rpad = rpad if rpad else self.rpad
-        print('lpad', lpad)
-        print('rpad', rpad)
-        result = fmt_func(x)
-        if isinstance(result, str):
-            fmt_x = result
-            fmt_x_len = len(result)
-        elif len(result) == 2:
-            fmt_x, fmt_x_len = result
-            assert isinstance(fmt_x, str)
-            assert isinstance(fmt_x_len, int)
-        else:
-            raise ValueError(
-                '''The fmt() and header_fmt() function provided to ServerCol
-                class should return a string, otherwise it should return a
-                string and an integer representing the display length of that
-                string'''
-            )
-        row_width = lpad + fmt_x_len + rpad
-        if row_width > self.width:
-            self.width = row_width
-        return fmt_x, fmt_x_len
-
-    def get_line(self, index, lpad, rpad):
-        """ Input:
-                index: index of the item (title is 0)
-                lpad: amount of whitespace to pad on the left
-                rpad: how much whitespace to pad on the right
-
-        Returns the line at index "index", with the specified padding, and with
-        additional padding so that when the line is printed it will be the
-        same length as every other line in this column
-        """
-        x_fmtted = self.fmt_vals[index]
-        # The length of the formatted value, including lpad and rpad
-        x_len = lpad + self.display_widths[index] + rpad
-        extra_padding = self.width - x_len
-        line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
-        return line
+        return 1 if self.header else 0
 
     def __len__(self):
-        """returns length of column"""
-        return len(self.fmt_vals)
+        """returns number of values in column"""
+        return len(self.vals)
 
     def __getitem__(self, index):
-        """returns item at index 'index', formatted so it will print as part
-        of a column of uniform width
-        """
-        lpad = self.title_lpad if index == 0 else self.lpad
-        return self.get_line(index, lpad, self.rpad)
+        return self.vals[index]
 
     def __setitem__(self, index, value):
-        pass
+        self.vals[index] = value
+        self.fmt[index + self.inxp] = value
 
     def __delitem__(self, index):
-        pass
+        del self.vals[index]
+        del self.fmt[index + self.inxp]
 
     def insert(self, index, value):
-        pass
+        self.vals.insert(index, value)
+        self.fmt.insert(index + self.inxp, value)
+
+    # def add(self, x):
+    #     """ Input:
+    #             x: the item we want to add to this col
+    #     Adds x to rows.
+    #     Formats x and adds it to print_rows
+    #     """
+    #     self.vals.append(x)
+        # fmt_x, fmt_x_len = self.fmt_val(x, self.fmt)
+        # self.fmt_vals.append(fmt_x)
+        # self.display_widths.append(fmt_x_len)
+
+    # def get_line(self, index, lpad, rpad):
+    #     """ Input:
+    #             index: index of the item (title is 0)
+    #             lpad: amount of whitespace to pad on the left
+    #             rpad: how much whitespace to pad on the right
+
+    #     Returns the line at index "index", with the specified padding, and with
+    #     additional padding so that when the line is printed it will be the
+    #     same length as every other line in this column
+    #     """
+    #     x_fmtted = self.fmt_vals[index]
+    #     # The length of the formatted value, including lpad and rpad
+    #     x_len = lpad + self.display_widths[index] + rpad
+    #     extra_padding = self.width - x_len
+    #     line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
+    #     return line
+
+    # def __len__(self):
+    #     """returns length of column"""
+    #     return len(self.fmt_vals)
+
+    # def __getitem__(self, index):
+    #     """returns item at index 'index', formatted so it will print as part
+    #     of a column of uniform width
+    #     """
+    #     lpad = self.title_lpad if index == 0 else self.lpad
+    #     return self.get_line(index, lpad, self.rpad)
 
 
