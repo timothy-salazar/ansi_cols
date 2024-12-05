@@ -90,11 +90,24 @@ class FmtMultiCol(Sequence):
                 parent,
                 box
             ):
-        
         self.parent = parent
         self.box = box
         self.width = None
         self.update_width()
+
+    def inxt(self, index):
+        """index translate:
+        If we're boxifying, this translates indices. 0 becomes -1 (which we
+        check to know if we should draw the bottom of the box), and we
+        translate negative indices to positive indices
+        """
+        if not self.box:
+            return index
+        if index >= 0:
+            return index - 1
+        if index < -self.width:
+            raise IndexError
+        return index % self.width
 
     def __len__(self):
         "returns number of rows"
@@ -106,16 +119,20 @@ class FmtMultiCol(Sequence):
     def __getitem__(self, index):
         v = '│'
         if self.box:
-            if index == 0:
+            index = self.inxt(index)
+            if index == -1:
                 return self.get_top()
-            if index 
+            if index == (len(self) - 1):
+                return self.get_bot()
+            inside = ''.join([col.fmt[index] for col in self.parent.cols])
+            return v + inside + v
         else:
             return ''.join([col.fmt[index] for col in self.parent.cols])
 
     def update_width(self):
         """ calculates the width of the columns when printed side by side
         """
-        self.width = sum([col.width for col in self.parent.cols])
+        self.width = sum([col.fmt.width for col in self.parent.cols])
 
     def get_top(self):
         """ returns the top of a box that will fit around the columns

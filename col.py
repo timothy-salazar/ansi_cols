@@ -62,15 +62,6 @@ class Column(MutableSequence):
         # I broke it into a separate class for aesthetic reasons
         self.fmt = FormatCol(self)
 
-    @property
-    def inxp(self):
-        """index plus: how much we should add to the index.
-        Because we include the header as the first item in the list (if
-        the "header" property of the parent column is True), we need to
-        adjust the index when accessing items.
-        """
-        return 1 if self.header else 0
-
     def inxt(self, index):
         """index translate:
         Because we include the header as the first item in the list (if
