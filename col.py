@@ -47,7 +47,6 @@ class Column(MutableSequence):
             ):
         # informational attributes
         self.name = name
-        self.width = 0
         # formatting attributes
         self.lpad = lpad
         self.rpad = rpad
@@ -72,6 +71,17 @@ class Column(MutableSequence):
         """
         return 1 if self.header else 0
 
+    def inxt(self, index):
+        """index translate:
+        Because we include the header as the first item in the list (if
+        the "header" property of the parent column is True), we need to
+        adjust the index when accessing items in the format column.
+        """
+        if self.header and index >= 0:
+            return index + 1
+        else:
+            return index
+
     def __len__(self):
         """returns number of values in column"""
         return len(self.vals)
@@ -81,12 +91,12 @@ class Column(MutableSequence):
 
     def __setitem__(self, index, value):
         self.vals[index] = value
-        self.fmt[index + self.inxp] = value
+        self.fmt[self.inxt(index)] = value
 
     def __delitem__(self, index):
         del self.vals[index]
-        del self.fmt[index + self.inxp]
+        del self.fmt[self.inxt(index)]
 
     def insert(self, index, value):
         self.vals.insert(index, value)
-        self.fmt.insert(index + self.inxp, value)
+        self.fmt.insert(self.inxt(index), value)

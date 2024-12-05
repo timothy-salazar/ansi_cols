@@ -22,7 +22,6 @@ class MultiCol(MutableSequence):
             ):
         self.name = name
         self.name_fmt = name_fmt
-        self.width = 0
         self.header = header
 
         # We initialize self.cols with the column that will hold server names
@@ -51,12 +50,6 @@ class MultiCol(MutableSequence):
         self.cols += other_cols
         self.fmt = FmtMultiCol(self, box)
 
-    @property
-    def col_dict(self):
-        """ returns a dictionary mapping column names to columns
-        """
-        return {col.name:col for col in self.cols}
-
     def __len__(self):
         "returns number of rows"
         return len(self.cols[0])
@@ -71,10 +64,12 @@ class MultiCol(MutableSequence):
                              {len(value_list)}''')
         for col, value in zip(self.cols, value_list):
             col[index] = value
+        self.fmt.update_width()
 
     def __delitem__(self, index):
         for col in self.cols:
             del col[index]
+        self.fmt.update_width()
 
     def insert(self, index, value_list):
         """ Inserts the value at the given index
@@ -85,6 +80,7 @@ class MultiCol(MutableSequence):
                              {len(value_list)}''')
         for col, value in zip(self.cols, value_list):
             col.insert(index, value)
+        self.fmt.update_width()
 
 class FmtMultiCol(Sequence):
     """ does stuff and things
@@ -94,8 +90,11 @@ class FmtMultiCol(Sequence):
                 parent,
                 box
             ):
+        
         self.parent = parent
         self.box = box
+        self.width = None
+        self.update_width()
 
     def __len__(self):
         "returns number of rows"
@@ -105,4 +104,31 @@ class FmtMultiCol(Sequence):
             return len(self.parent.cols[0])
 
     def __getitem__(self, index):
-        return ''.join([col.fmt[index] for col in self.parent.cols])
+        v = '│'
+        if self.box:
+            if index == 0:
+                return self.get_top()
+            if index 
+        else:
+            return ''.join([col.fmt[index] for col in self.parent.cols])
+
+    def update_width(self):
+        """ calculates the width of the columns when printed side by side
+        """
+        self.width = sum([col.width for col in self.parent.cols])
+
+    def get_top(self):
+        """ returns the top of a box that will fit around the columns
+        """
+        tl = '┌'
+        tr = '┐'
+        h = '─'
+        return tl + h*self.width + tr
+
+    def get_bot(self):
+        """ returns the bottom of a box that will fit around the columns
+        """
+        bl = '└'
+        br = '┘'
+        h = '─'
+        return bl + h*self.width + br
