@@ -19,8 +19,9 @@ class FormatCol(MutableSequence):
         self.set_header()
 
     def set_header(self):
-        """adds the formatted column name ot the fmt_vals and display_widths
-        lists"""
+        """adds the formatted column name to the fmt_vals and display_widths
+        lists (if we want a header)
+        """
         if self.col.header:
             header, header_fmt_len = self.fmt_val(
                     self.col.name,
@@ -37,31 +38,11 @@ class FormatCol(MutableSequence):
         rows = len(self.fmt_vals)
         return rows, self.width
 
-    @property
-    def inxp(self):
-        """index plus: how much we should add to the index.
-        Because we include the header as the first item in the list (if
-        the "header" property of the parent column is True), we need to
-        adjust the index when accessing items.
-        """
-        return 1 if self.col.header else 0
-
     def get_width(self):
         """ calculates  the width of the column when printed
         """
         max_display = max(self.display_widths) if self.display_widths else 0
         return self.col.lpad + max_display + self.col.rpad
-
-    def add(self, x):
-        """ Input:
-                x: the item we want to add to this col
-
-        Formats x and adds it to fmt_vals.
-        Adds the width of the line (as printed) to display_widths
-        """
-        fmt_x, fmt_x_len = self.fmt_val(x, self.col.fmt)
-        self.fmt_vals.append(fmt_x)
-        self.display_widths.append(fmt_x_len)
 
     def __len__(self):
         """returns length of column in rows"""
@@ -81,33 +62,36 @@ class FormatCol(MutableSequence):
             lpad = self.col.lpad
 
         x_fmtted = self.fmt_vals[index]
-        # The length of the formatted value, including lpad and rpad
-        # x_len = lpad + self.display_widths[index] + rpad
-        # extra_padding = self.width - x_len
-        # line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
+        # padding in the front
         line = ' ' * lpad + x_fmtted
+        # pad on the right to make the line fit the width of the column
         line = line.ljust(self.width)
         return line
 
     def __setitem__(self, index, value):
-        fmt_x, fmt_x_len = self.fmt_val(value, self.col.fmt)
+        lpad = self.col.title_lpad if index == 0 else self.col.lpad
+        fmt = self.col.header_formatter if index == 0 else self.col.formatter
+        fmt_x, fmt_x_len = self.fmt_val(
+                value,
+                fmt,
+                lpad
+            )
         self.fmt_vals[index] = fmt_x
         self.display_widths[index] = fmt_x_len
         self.width = self.get_width()
-
 
     def __delitem__(self, index):
         """ Removes the item at the given index from fmt_vals and
         display_widths, updating the "width" property 
         """
-        del self.fmt_vals[index + self.inxp]
-        del self.display_widths[index + self.inxp]
+        del self.fmt_vals[index]
+        del self.display_widths[index]
         self.width = self.get_width()
 
     def insert(self, index, value):
         fmt_x, fmt_x_len = self.fmt_val(value, self.col.fmt)
-        self.fmt_vals.insert(index + self.inxp, fmt_x)
-        self.display_widths.insert(index + self.inxp, fmt_x_len)
+        self.fmt_vals.insert(index, fmt_x)
+        self.display_widths.insert(index, fmt_x_len)
         self.width = self.get_width()
 
     def fmt_val(
@@ -146,11 +130,6 @@ class FormatCol(MutableSequence):
                 string and an integer representing the display length of that
                 string'''
             )
-        # # gets the printed width of the row (including padding) and updates
-        # # self.width if necessary
-        # row_width = lpad + fmt_x_len + rpad
-        # if row_width > self.width:
-        #     self.width = row_width
         return fmt_x, fmt_x_len
 
     def get_line(self, index, lpad):

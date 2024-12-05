@@ -56,25 +56,12 @@ class Column(MutableSequence):
         self.header_formatter = header_formatter
         # stores the rows/row info
         self.vals = []
-        # self.fmt_vals = []
-        # self.display_widths = []
         # format the name to get a header
         self.title_lpad = title_lpad
         self.header = header
-
         # FormatCol - this handles the formatting.
         # I broke it into a separate class for aesthetic reasons
         self.fmt = FormatCol(self)
-
-        # self.vals.append(name)
-        # header, header_fmt_len = self.fmt_val(
-        #         name,
-        #         header_fmt,
-        #         title_lpad
-        #     )
-        # self.fmt_vals.append(header)
-        # self.display_widths.append(header_fmt_len)
-        # self.header = header
 
     @property
     def inxp(self):
@@ -103,44 +90,3 @@ class Column(MutableSequence):
     def insert(self, index, value):
         self.vals.insert(index, value)
         self.fmt.insert(index + self.inxp, value)
-
-    # def add(self, x):
-    #     """ Input:
-    #             x: the item we want to add to this col
-    #     Adds x to rows.
-    #     Formats x and adds it to print_rows
-    #     """
-    #     self.vals.append(x)
-        # fmt_x, fmt_x_len = self.fmt_val(x, self.fmt)
-        # self.fmt_vals.append(fmt_x)
-        # self.display_widths.append(fmt_x_len)
-
-    # def get_line(self, index, lpad, rpad):
-    #     """ Input:
-    #             index: index of the item (title is 0)
-    #             lpad: amount of whitespace to pad on the left
-    #             rpad: how much whitespace to pad on the right
-
-    #     Returns the line at index "index", with the specified padding, and with
-    #     additional padding so that when the line is printed it will be the
-    #     same length as every other line in this column
-    #     """
-    #     x_fmtted = self.fmt_vals[index]
-    #     # The length of the formatted value, including lpad and rpad
-    #     x_len = lpad + self.display_widths[index] + rpad
-    #     extra_padding = self.width - x_len
-    #     line = ' ' * lpad + x_fmtted + ' ' * rpad + ' ' * extra_padding
-    #     return line
-
-    # def __len__(self):
-    #     """returns length of column"""
-    #     return len(self.fmt_vals)
-
-    # def __getitem__(self, index):
-    #     """returns item at index 'index', formatted so it will print as part
-    #     of a column of uniform width
-    #     """
-    #     lpad = self.title_lpad if index == 0 else self.lpad
-    #     return self.get_line(index, lpad, self.rpad)
-
-
