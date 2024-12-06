@@ -134,7 +134,7 @@ class FormatCol(MutableSequence):
             assert isinstance(fmt_x_len, int)
         else:
             raise ValueError(
-                '''The fmt() and header_fmt() function provided to ServerCol
+                '''The fmt() and header_fmt() function provided to Column
                 class should return a string, otherwise it should return a
                 string and an integer representing the display length of that
                 string'''

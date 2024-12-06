@@ -1,4 +1,4 @@
-"""class for server group"""
+"""class for a group of columns"""
 from collections.abc import Sequence, MutableSequence
 from col import Column
 from str_fmt_utils import default_format, format_title_line
@@ -24,9 +24,10 @@ class MultiCol(MutableSequence):
         self.name_fmt = name_fmt
         self.header = header
 
-        # We initialize self.cols with the column that will hold server names
+        # The first column. We break it out because I want it to be easy to
+        # format this differently from the other columns.
         self.cols = []
-        server_col = Column(
+        first_col = Column(
             self.name,
             lpad = default_lpad,
             rpad=default_rpad,
@@ -35,8 +36,9 @@ class MultiCol(MutableSequence):
             header_formatter = name_fmt,
             header = header,
         )
-        self.cols.append(server_col)
+        self.cols.append(first_col)
 
+        # the rest of the columns
         other_cols = [
             Column(
                 col_name,
@@ -83,7 +85,9 @@ class MultiCol(MutableSequence):
         self.fmt.update_width()
 
 class FmtMultiCol(Sequence):
-    """ does stuff and things
+    """ A class that acts as an attribute of a MultiCol. It separates out the
+    "get text that we can print in the terminal" functionality, which just
+    makes things a bit neater
     """
     def __init__(
                 self,
