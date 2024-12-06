@@ -12,9 +12,9 @@ class Column(MutableSequence):
             of each row.
         rpad: int - how much padding should be applied to the right side
             of each row.
-        fmt: function - a function that returns a string. It will be applied
-            to each value that is added to the column with add(). 
-                > fmt('some text')
+        formatter: function - a function that returns a string. It will be
+            applied to each value that is added to the column. 
+                > formatter('some text')
                 >> SOME TEXT!
             In order to handle ANSI escape characters which will cause a
             mismatch between the length of the string and the length of the
@@ -23,10 +23,11 @@ class Column(MutableSequence):
             In the example below, fmt() makes the text red with ANSI escape
             characters, for example. It returns a 19 character long string
             that is 10 characters long when printed in the terminal:
-                > fmt('some text')
+                > formatter('some text')
                 >> ('\x1b[91mSOME TEXT!\x1b[0m', 10)
-        header_fmt: function - same as above, but applied to "name" to create
-            the "print_name" attribute.
+        header_formatter: function - same as above, but applied to "name" 
+        header: bool - if True (default), we include the header at the top
+            of each column
     Attributes:
         self.rows: list - contains the raw values added to the column with
             the add() method

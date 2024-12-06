@@ -5,7 +5,40 @@ from str_fmt_utils import default_format, format_title_line
 
 
 class MultiCol(MutableSequence):
-    """a multiple columns grouped together"""
+    """ multiple columns grouped together
+    
+    Input:
+        name: str - the name of the column
+        extra_cols*: str - the names of additional columns
+
+        
+        lpad: int - how much padding should be applied to the left side
+            of each row.
+        rpad: int - how much padding should be applied to the right side
+            of each row.
+        fmt: function - a function that returns a string. It will be applied
+            to each value that is added to the column with add(). 
+                > fmt('some text')
+                >> SOME TEXT!
+            In order to handle ANSI escape characters which will cause a
+            mismatch between the length of the string and the length of the
+            string when printed, fmt() can optionally return an integer
+            representing the width of the string AS DISPLAYED!
+            In the example below, fmt() makes the text red with ANSI escape
+            characters, for example. It returns a 19 character long string
+            that is 10 characters long when printed in the terminal:
+                > fmt('some text')
+                >> ('\x1b[91mSOME TEXT!\x1b[0m', 10)
+        header_fmt: function - same as above, but applied to "name" to create
+            the "print_name" attribute.
+    Attributes:
+        self.rows: list - contains the raw values added to the column with
+            the add() method
+        self.print_rows: list of strings - contains the values added to the
+            column with the add() method, BUT:
+
+                - if fmt was provided, they have been formatted
+    """
     def __init__(
                 self,
                 name,
@@ -114,7 +147,7 @@ class FmtMultiCol(Sequence):
         return index % self.width
 
     def __len__(self):
-        "returns number of rows"
+        "returns number of rows that will be printed to terminal"
         if self.box:
             return len(self.parent.cols[0]) + 2
         else:
@@ -134,7 +167,8 @@ class FmtMultiCol(Sequence):
             return ''.join([col.fmt[index] for col in self.parent.cols])
 
     def update_width(self):
-        """ calculates the width of the columns when printed side by side
+        """ calculates the width of the columns when printed in the terminal
+        and updates the "width" attribute
         """
         self.width = sum([col.fmt.width for col in self.parent.cols])
 

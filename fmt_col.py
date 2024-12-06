@@ -5,7 +5,6 @@ from collections.abc import MutableSequence
 class FormatCol(MutableSequence):
     """ Input:
             col: Column - the parent column.
-
     """
     def __init__(
                 self,
@@ -52,7 +51,7 @@ class FormatCol(MutableSequence):
         x_fmtted = self.fmt_vals[index]
         # padding in the front
         line = ' ' * lpad + x_fmtted
-        # pad on the right to make the line fit the width of the column.
+        # Pad on the right to make the line fit the width of the column.
         # We're doing it this way because escape characters can screw up
         # ljust()
         line_len = lpad + self.display_widths[index]
@@ -122,8 +121,6 @@ class FormatCol(MutableSequence):
         """
         lpad = lpad if lpad else self.col.lpad
         rpad = rpad if rpad else self.col.rpad
-        # print('lpad', lpad)
-        # print('rpad', rpad)
         result = fmt_func(x)
         if isinstance(result, str):
             fmt_x = result
