@@ -63,6 +63,12 @@ class Column(MutableSequence):
         # I broke it into a separate class for aesthetic reasons
         self.fmt = FormatCol(self)
 
+    @property
+    def print_size(self):
+        """ returns a tuple describing the size of the column as printed.
+        """
+        return self.fmt.size
+
     def inxt(self, index):
         """index translate:
         Because we include the header as the first item in the list (if

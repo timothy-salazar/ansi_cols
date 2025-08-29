@@ -8,7 +8,7 @@ def default_format(x):
 def boxify(
         lines: list,
         width: int,
-        title: str=None):
+        title: str|None=None):
     """ Input:
             lines: list of strings - the lines that the user wants to surround
                 in a box

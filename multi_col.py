@@ -129,12 +129,28 @@ class FmtMultiCol(Sequence):
     def __init__(
                 self,
                 parent,
-                box
+                box,
+                title=None
             ):
         self.parent = parent
         self.box = box
         self.width = 0
+        self.title = title
+        self.adj = 0
+        self.pre_rows = []
+        if self.title:
+            self.adj += 1
+            self.pre_rows.append(title)
+        if self.box:
+            self.adj += 2
         self.update_width()
+
+    # @property
+    # def size(self):
+    #     """ returns a tuple describing the size of the column as printed.
+    #     """
+    #     rows = len(self.fmt_vals)
+    #     return rows, self.width
 
     def inxt(self, index):
         """index translate:
@@ -152,10 +168,14 @@ class FmtMultiCol(Sequence):
 
     def __len__(self):
         "returns number of rows that will be printed to terminal"
-        if self.box:
-            return len(self.parent.cols[0]) + 2
-        else:
-            return len(self.parent.cols[0])
+        return len(self.parent.cols[0].fmt) + self.adj
+
+
+    def __getitem2__(self, index):
+        v = '│'
+        if not self.box:
+            return ''.join([col.fmt[index] for col in self.parent.cols])
+        ()[index]
 
     def __getitem__(self, index):
         v = '│'
@@ -175,6 +195,8 @@ class FmtMultiCol(Sequence):
         and updates the "width" attribute
         """
         self.width = sum([col.fmt.width for col in self.parent.cols])
+        if self.box:
+            self.width += 2
 
     def get_top(self):
         """ returns the top of a box that will fit around the columns
@@ -182,7 +204,7 @@ class FmtMultiCol(Sequence):
         tl = '┌'
         tr = '┐'
         h = '─'
-        return tl + h*self.width + tr
+        return tl + h*(self.width - 2) + tr
 
     def get_bot(self):
         """ returns the bottom of a box that will fit around the columns
@@ -190,4 +212,4 @@ class FmtMultiCol(Sequence):
         bl = '└'
         br = '┘'
         h = '─'
-        return bl + h*self.width + br
+        return bl + h*(self.width - 2) + br

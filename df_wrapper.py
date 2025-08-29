@@ -9,11 +9,23 @@ class DataFrameTermWrapper():
             self,
             df,
             groupby_col,
+            groupby_as_first_col_name=True,
+            display_cols=None,
             usecols=None,
         ):
+        self.df = df
         if usecols:
-            m = MultiCol(usecols)
+            self.df = self.df[usecols]
+
+        if display_cols:
+            self.display_cols = display_cols
         else:
-            m = MultiCol(df.columns)
-        
-        [for title, lines in df.groupby(groupby_col, sort=False)]
+            self.display_cols = list(self.df.columns)
+            self.display_cols.pop(groupby_col)
+
+        if not groupby_as_first_col_name:
+            raise ValueError("That's not implemented yet")
+
+        self.sections = []
+        for title, lines in df.groupby(groupby_col, sort=False):
+            m = MultiCol(name=title,)
