@@ -11,7 +11,7 @@ class MultiCol(MutableSequence):
         name: str - the name of the column
         extra_cols*: str - the names of additional columns
 
-        
+
         lpad: int - how much padding should be applied to the left side
             of each row.
         rpad: int - how much padding should be applied to the right side
@@ -107,14 +107,18 @@ class MultiCol(MutableSequence):
         self.fmt.update_width()
 
     def insert(self, index, value_list):
-        """ Inserts the value at the given index
+        """ Inserts the values at the given index.
+            Input:
+                index: int - the index where we want to insert values
+                value_list: list or tuple - contains one item to be inserted into
+                    each column
         """
         if len(self.cols) != len(value_list):
             raise ValueError(f'''Length of values must match number of
                              columns! Expected {len(self.cols)}, received
                              {len(value_list)}''')
-        for col, value in zip(self.cols, value_list):
-            col.insert(index, value)
+        for col, item in zip(self.cols, value_list):
+            col.insert(index, item)
         self.fmt.update_width()
 
 class FmtMultiCol(Sequence):
@@ -129,7 +133,7 @@ class FmtMultiCol(Sequence):
             ):
         self.parent = parent
         self.box = box
-        self.width = None
+        self.width = 0
         self.update_width()
 
     def inxt(self, index):
