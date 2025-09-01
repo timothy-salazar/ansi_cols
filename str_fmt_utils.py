@@ -45,6 +45,12 @@ def make_color(text, color):
     '''
     return f'\033[{color}m{text!s}\033[0m'
 
+def underline(text):
+    '''makes the text colored using ANSI escape characters
+    https://en.wikipedia.org/wiki/ANSI_escape_code#Colors
+    '''
+    return f'\033[4m{text!s}\033[0m'
+
 def format_title_line(title: str,
                       color_pad: int=1):
     """ Input:

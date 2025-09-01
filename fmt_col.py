@@ -14,9 +14,9 @@ class FormatCol(MutableSequence):
         self.fmt_vals = []
         self.display_widths = []
         self.width = 0
-        # handle the header
-        if self.col.header:
-            self.append(self.col.name)
+        # # handle the header
+        # if self.col.header:
+        #     self.append(self.col.name)
 
     @property
     def size(self):
