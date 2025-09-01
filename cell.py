@@ -1,27 +1,38 @@
 from collections.abc import Sequence, MutableSequence
-from str_fmt_utils import default_format, underline, format_title_line
+from formatters import DefaultFormatter, UnderlineFormatter, TitleFormatter
+from functools import reduce
 
 class ColCell():
     def __init__(
             self,
+            parent,
             contents,
             lpad=0,
             rpad=0,
-            formatter=default_format
+            formatter=DefaultFormatter
         ):
+        self.parent = parent
         self.contents = contents
         self.lpad = lpad
         self.rpad = rpad
-        self.formatter = formatter
+        self.formatter = formatter()
 
     def __len__(self):
-        return self.lpad + len(self.contents) + self.rpad
+        return len(self.contents) + self.extra_spaces
 
     def __str__(self):
-        return self.lpad*' ' + self.formatter(self.contents) + self.rpad*' '
+        just_width = self.parent.width - self.extra_spaces
+        extra_rpad = just_width - len(self.contents)
+        fmt_text = self.formatter(self.contents) 
+        return self.lpad*' ' + fmt_text + self.rpad*' ' + ' '*extra_rpad
 
     def __repr__(self):
-        return self.lpad*' ' + self.formatter(self.contents) + self.rpad*' '
+        return f'"{str(self)}"'
+
+    @property
+    def extra_spaces(self):
+        return self.lpad + self.rpad + self.formatter.adj
+
 
 class Column(MutableSequence):
     def __init__(
@@ -29,10 +40,10 @@ class Column(MutableSequence):
             contents=None,
             lpad: int=2,
             rpad: int=0,
-            formatter=default_format,
+            formatter=DefaultFormatter,
             header: str|None=None,
             header_lpad: int=2,
-            header_formatter=underline,
+            header_formatter=UnderlineFormatter,
         ):
         self.lpad = lpad
         self.rpad = rpad
@@ -40,12 +51,17 @@ class Column(MutableSequence):
         self.header = header
         self.header_lpad = header_lpad
         self.header_formatter = header_formatter
-        if contents:
-            self.vals = [
-                ColCell(i, self.lpad, self.rpad, self.formatter) 
-                for i in contents]
-        else:
-            self.vals = []
+        self.vals = []
+        for i in contents:
+            self.vals.append(
+                ColCell(
+                    parent = self, 
+                    contents = i,
+                    lpad = self.lpad,
+                    rpad = self.rpad,
+                    formatter = self.formatter
+                ) 
+            )
         self.fmt = FormatCol(self)
 
     def __len__(self):
@@ -57,10 +73,11 @@ class Column(MutableSequence):
 
     def __setitem__(self, index, value):
         self.vals[index] = ColCell(
-            value,
-            self.lpad,
-            self.rpad,
-            self.formatter
+            parent = self,
+            contents = value,
+            lpad = self.lpad,
+            rpad = self.rpad,
+            formatter = self.formatter
         ) 
 
     def __delitem__(self, index):
@@ -70,13 +87,26 @@ class Column(MutableSequence):
         self.vals.insert(
                 index, 
                 ColCell(
-                    value,
-                    self.lpad,
-                    self.rpad,
-                    self.formatter
+                    parent = self,
+                    contents = value,
+                    lpad = self.lpad,
+                    rpad = self.rpad,
+                    formatter = self.formatter
                 ) 
             )
     
+    @property
+    def width(self):
+        return self.fmt.width
+    
+    @property
+    def height(self):
+        return self.fmt.height
+
+    @property
+    def size(self):
+        return self.fmt.size
+
 class FormatCol(Sequence):
     """ Input:
             col: Column - the parent column.
@@ -89,19 +119,23 @@ class FormatCol(Sequence):
     
     @property
     def header(self):
-
-        return ColCell(
-                self.parent.header,
+        if not self.parent.header:
+            return []
+        return [
+            ColCell(
+                parent = self.parent,
+                contents = self.parent.header,
                 lpad = self.parent.header_lpad,
                 formatter = self.parent.header_formatter
-            ) 
+            )
+        ]
         
-
     def __len__(self):
-        return len([self.header] + self.parent.vals)
+        return len(self.header + self.parent.vals)
     
     def __getitem__(self, index):
-        return ([self.header] + self.parent.vals)[index]
+        item = (self.header + self.parent.vals)[index]
+        return item
 
     @property
     def size(self):
@@ -111,34 +145,29 @@ class FormatCol(Sequence):
 
     @property
     def width(self):
-        """ width of the column
+        """ width of the column as printed
         """
-        return max([len(i) for i in ([self.header] + self.parent.vals)])
-    
+        return max([len(i) for i in (self.header + self.parent.vals)])
+
 class MultiCol(MutableSequence):
     def __init__(
             self,
             data=None,
             lpad: int=2,
             rpad: int=0,
-            formatter=default_format,
+            formatter=DefaultFormatter,
             headers: list|None=None,
             headers_lpad: list|int=2,
-            headers_formatter: list=underline,
+            headers_formatter: list=UnderlineFormatter,
             title: str=None,
-            title_fmt=format_title_line,
-            title_lpad: int=2,
-            # frame=None
-
+            title_lpad: int=1,
+            title_formatter=TitleFormatter,
         ):
         self.lpad = lpad
         self.rpad = rpad
         self.formatter = formatter
-        # self.headers = headers
-        # self.header_lpad = header_lpad
-        # self.header_formatter = header_formatter
         self.title = title
-        self.title_fmt = title_fmt
+        self.title_formatter = title_formatter
         self.title_lpad = title_lpad
 
         self.cols = []
@@ -154,6 +183,24 @@ class MultiCol(MutableSequence):
 
         if headers:
             self.set_headers(headers, headers_lpad, headers_formatter)
+        self.fmt = MultiFormat(self)
+        self.frame = BoxFrame(self, self.fmt)
+
+    @property
+    def width(self):
+       if not self.cols:
+           return 0
+       return sum([col.width for col in self.cols])
+
+    @property
+    def height(self):
+        if not self.cols:
+            return 0
+        return self.cols[0].height
+
+    @property
+    def size(self):
+        return self.width, self.height
 
     def set_headers(self, headers, headers_lpad, headers_formatter):
         for v, col in enumerate(self.cols):
@@ -232,15 +279,57 @@ class MultiCol(MutableSequence):
         for col, item in zip(self.cols, value_list):
             col.insert(index, item)
 
+class MultiFormat(Sequence):
+    def __init__(
+            self,
+            parent
+        ):
+        self.parent = parent
+    
+    # @property
+    # def title(self):
+    #     if not self.parent.title:
+    #         return None
+    #     return ColCell(
+    #             parent = self.parent,
+    #             contents = self.parent.title,
+    #             lpad = self.parent.title_lpad,
+    #             formatter = self.parent.title_formatter
+    #         )
+
+    def __len__(self):
+        return len(self.parent)
+    
+    def __getitem__(self, index):
+        # if not self.title:
+        #     pass
+        # elif index == 0:
+        #     return str(self.title)
+        # else:
+        #     index = index - 1
+
+        summify = lambda x,y: str(x) + str(y)
+        fmt_row = [col.fmt[index] for col in self.parent.cols]
+        return reduce(summify, fmt_row, '')
+    
+        # fmt_cols = [col.fmt for col in self.parent.cols]
+        # line_tuples = [i for i in zip(*fmt_cols)]
+        # if self.title:
+        #     line_tuples = [[self.title]] + line_tuples
+        # lines = [reduce(summify, i, '') for i in line_tuples]
+        # return (lines)[index]
+
 class BoxFrame(Sequence):
     def __init__(
             self,
+            parent,
             inner,
-            lpad,
-            rpad,
-            top_pad,
-            bot_pad
+            lpad=0,
+            rpad=0,
+            top_pad=0,
+            bot_pad=0
         ):
+        self.parent = parent
         self.inner = inner
         
         self.lpad = lpad
@@ -253,6 +342,13 @@ class BoxFrame(Sequence):
         self.adj_top = self.top_pad + 1
         self.adj_bot = self.bot_pad + 1
 
+        self.tl = '┌'
+        self.tr = '┐'
+        self.bl = '└'
+        self.br = '┘'
+        self.h = '─'
+        self.v = '│'
+
         self.selected = False
 
     def __len__(self):
@@ -262,7 +358,30 @@ class BoxFrame(Sequence):
         return 2 + len(self.inner)
 
     def __getitem__(self, index):
-        return 
+        bordered = [self.v + i + self.v for i in self.inner]
+        lines = [self.top] + bordered + [self.bottom]
+        if self.title:
+            lines = [self.title] + lines
+        return lines[index]
+
+    @property
+    def title(self):
+        if not self.parent.title:
+            return None
+        return ColCell(
+                parent = self.parent,
+                contents = self.parent.title,
+                lpad = self.parent.title_lpad,
+                formatter = self.parent.title_formatter
+            )
+
+    @property
+    def bottom(self):
+        return self.bl + self.h*self.parent.width + self.br
+    
+    @property
+    def top(self):
+        return self.tl + self.h*self.parent.width + self.tr
 
     @property
     def size(self):
@@ -276,4 +395,3 @@ class BoxFrame(Sequence):
 
     def selected(self):
         self.selected = not self.selected
-    
