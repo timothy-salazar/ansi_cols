@@ -1,5 +1,6 @@
 from collections.abc import Sequence, MutableSequence
-from formatters import DefaultFormatter, UnderlineFormatter, TitleFormatter
+from formatters import DefaultFormatter, DefaultSelector, \
+    UnderlineFormatter, TitleFormatter
 from functools import reduce
 
 class ColCell():
@@ -9,13 +10,16 @@ class ColCell():
             contents,
             lpad=0,
             rpad=0,
-            formatter=DefaultFormatter
+            formatter=DefaultFormatter,
+            selected_formatter = DefaultSelector
         ):
         self.parent = parent
         self.contents = contents
         self.lpad = lpad
         self.rpad = rpad
         self.formatter = formatter()
+        self.selected_formatter = selected_formatter()
+        self.selected = False
 
     def __len__(self):
         return len(self.contents) + self.extra_spaces
@@ -24,7 +28,10 @@ class ColCell():
         just_width = self.parent.width - self.extra_spaces
         extra_rpad = just_width - len(self.contents)
         fmt_text = self.formatter(self.contents) 
-        return self.lpad*' ' + fmt_text + self.rpad*' ' + ' '*extra_rpad
+        fmt_txt = self.lpad*' ' + fmt_text + self.rpad*' ' + ' '*extra_rpad
+        if self.selected:
+            return self.selected_formatter(fmt_txt)
+        return fmt_txt
 
     def __repr__(self):
         return f'"{str(self)}"'
@@ -62,6 +69,7 @@ class Column(MutableSequence):
                     formatter = self.formatter
                 ) 
             )
+        self.override_width = None
         self.fmt = FormatCol(self)
 
     def __len__(self):
@@ -97,7 +105,7 @@ class Column(MutableSequence):
     
     @property
     def width(self):
-        return self.fmt.width
+        return self.override_width if self.override_width else self.fmt.width
     
     @property
     def height(self):
@@ -185,11 +193,23 @@ class MultiCol(MutableSequence):
             self.set_headers(headers, headers_lpad, headers_formatter)
         self.fmt = MultiFormat(self)
         self.frame = BoxFrame(self, self.fmt)
+        self.override_width = None
+
+    @property
+    def headers(self):
+        return [c.header for c in self.cols]
+    
+    @headers.setter
+    def headers(self, value):
+        for col, header in zip(self.cols, value):
+            col.header = header
 
     @property
     def width(self):
        if not self.cols:
            return 0
+       if self.override_width:
+           return self.override_width
        return sum([col.width for col in self.cols])
 
     @property
@@ -231,7 +251,7 @@ class MultiCol(MutableSequence):
         for i in first_item:
             self.cols.append(
                 Column(
-                    i,
+                    [i],
                     lpad=self.lpad,
                     rpad=self.rpad,
                     formatter=self.formatter,
@@ -285,39 +305,14 @@ class MultiFormat(Sequence):
             parent
         ):
         self.parent = parent
-    
-    # @property
-    # def title(self):
-    #     if not self.parent.title:
-    #         return None
-    #     return ColCell(
-    #             parent = self.parent,
-    #             contents = self.parent.title,
-    #             lpad = self.parent.title_lpad,
-    #             formatter = self.parent.title_formatter
-    #         )
 
     def __len__(self):
         return len(self.parent)
     
     def __getitem__(self, index):
-        # if not self.title:
-        #     pass
-        # elif index == 0:
-        #     return str(self.title)
-        # else:
-        #     index = index - 1
-
         summify = lambda x,y: str(x) + str(y)
         fmt_row = [col.fmt[index] for col in self.parent.cols]
         return reduce(summify, fmt_row, '')
-    
-        # fmt_cols = [col.fmt for col in self.parent.cols]
-        # line_tuples = [i for i in zip(*fmt_cols)]
-        # if self.title:
-        #     line_tuples = [[self.title]] + line_tuples
-        # lines = [reduce(summify, i, '') for i in line_tuples]
-        # return (lines)[index]
 
 class BoxFrame(Sequence):
     def __init__(
@@ -361,7 +356,7 @@ class BoxFrame(Sequence):
         bordered = [self.v + i + self.v for i in self.inner]
         lines = [self.top] + bordered + [self.bottom]
         if self.title:
-            lines = [self.title] + lines
+            lines = [str(self.title)] + lines
         return lines[index]
 
     @property

@@ -6,7 +6,14 @@ class DefaultFormatter():
 
     def __call__(self, text):
         return str(text)
-      
+
+class DefaultSelector():
+    def __init__(self):
+        self.adj = 0
+    
+    def __call__(self, text):
+        return f'\033[48:5:236;1m{text}\033[0m'
+
 class UnderlineFormatter():
     def __init__(self):
         self.adj = 0
