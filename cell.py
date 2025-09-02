@@ -10,16 +10,13 @@ class ColCell():
             contents,
             lpad=0,
             rpad=0,
-            formatter=DefaultFormatter,
-            selected_formatter = DefaultSelector
+            formatter=DefaultFormatter
         ):
         self.parent = parent
         self.contents = contents
         self.lpad = lpad
         self.rpad = rpad
         self.formatter = formatter()
-        self.selected_formatter = selected_formatter()
-        self.selected = False
 
     def __len__(self):
         return len(self.contents) + self.extra_spaces
@@ -29,9 +26,16 @@ class ColCell():
         extra_rpad = just_width - len(self.contents)
         fmt_text = self.formatter(self.contents) 
         fmt_txt = self.lpad*' ' + fmt_text + self.rpad*' ' + ' '*extra_rpad
-        if self.selected:
-            return self.selected_formatter(fmt_txt)
         return fmt_txt
+
+    # def __str__(self):
+    #     just_width = self.parent.width - self.extra_spaces
+    #     extra_rpad = just_width - len(self.contents)       
+    #     fmt_txt = self.parent.lpad*' '
+    #     fmt_text += self.formatter(self.contents) 
+    #     fmt_text += self.parent.rpad*' '
+    #     fmt_txt += ' '*extra_rpad
+    #     return fmt_txt
 
     def __repr__(self):
         return f'"{str(self)}"'
@@ -50,7 +54,7 @@ class Column(MutableSequence):
             formatter=DefaultFormatter,
             header: str|None=None,
             header_lpad: int=2,
-            header_formatter=UnderlineFormatter,
+            header_formatter=UnderlineFormatter
         ):
         self.lpad = lpad
         self.rpad = rpad
@@ -105,7 +109,10 @@ class Column(MutableSequence):
     
     @property
     def width(self):
-        return self.override_width if self.override_width else self.fmt.width
+        if not self.override_width:
+            return self.fmt.width
+        else:
+            return self.override_width
     
     @property
     def height(self):
@@ -161,8 +168,9 @@ class MultiCol(MutableSequence):
     def __init__(
             self,
             data=None,
+            col_spacing = 2,
             lpad: int=2,
-            rpad: int=0,
+            rpad: int=2,
             formatter=DefaultFormatter,
             headers: list|None=None,
             headers_lpad: list|int=2,
@@ -170,30 +178,38 @@ class MultiCol(MutableSequence):
             title: str=None,
             title_lpad: int=1,
             title_formatter=TitleFormatter,
+            selected_formatter = DefaultSelector
         ):
+        self.col_spacing = col_spacing
         self.lpad = lpad
         self.rpad = rpad
         self.formatter = formatter
         self.title = title
         self.title_formatter = title_formatter
         self.title_lpad = title_lpad
+        self.selected_formatter = selected_formatter()
+        self.selected = None
 
         self.cols = []
-        if data:
+        if data is not None:
             if isinstance(data, dict):
                 self.__from_dict__(data)
-            elif isinstance(data, Sequence):
-                self.__from_list__(data)
             else:
-                raise TypeError('"data" must be either a sequence or a dict')
+                self.__from_list__(data)
+            
         elif headers:
             self.__from_headers__(headers)
+
+        self.cols[0].lpad = self.lpad
+        self.cols[-1].rpad = self.rpad
 
         if headers:
             self.set_headers(headers, headers_lpad, headers_formatter)
         self.fmt = MultiFormat(self)
         self.frame = BoxFrame(self, self.fmt)
+        
         self.override_width = None
+
 
     @property
     def headers(self):
@@ -206,12 +222,16 @@ class MultiCol(MutableSequence):
 
     @property
     def width(self):
-       if not self.cols:
-           return 0
-       if self.override_width:
-           return self.override_width
-       return sum([col.width for col in self.cols])
+        if not self.cols:
+            return 0
+        if not self.override_width:
+            return sum([col.width for col in self.cols])
 
+        if isinstance(self.override_width, list):
+            return sum(self.override_width)
+        else:
+            return self.override_width
+     
     @property
     def height(self):
         if not self.cols:
@@ -236,28 +256,26 @@ class MultiCol(MutableSequence):
                 col.header_formatter = headers_formatter
 
     def __from_headers__(self, headers):
-        for i in headers:
+        for _ in headers:
             self.cols.append(
                 Column(
                     None,
-                    lpad=self.lpad,
-                    rpad=self.rpad,
+                    lpad=self.col_spacing,
                     formatter=self.formatter,
                 ) 
             )
 
     def __from_list__(self, data):
-        first_item = data.pop(0)
+        first_item = data[0]
         for i in first_item:
             self.cols.append(
                 Column(
                     [i],
-                    lpad=self.lpad,
-                    rpad=self.rpad,
+                    lpad=self.col_spacing,
                     formatter=self.formatter,
                 ) 
             )
-        self += data
+        self += data[1:]
 
     def __from_dict__(self, data):
         for key, value in data.items():
@@ -312,7 +330,10 @@ class MultiFormat(Sequence):
     def __getitem__(self, index):
         summify = lambda x,y: str(x) + str(y)
         fmt_row = [col.fmt[index] for col in self.parent.cols]
-        return reduce(summify, fmt_row, '')
+        line = reduce(summify, fmt_row, '')
+        if index == self.parent.selected:
+            return self.parent.selected_formatter(line)
+        return line
 
 class BoxFrame(Sequence):
     def __init__(
