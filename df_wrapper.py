@@ -39,6 +39,7 @@ class DataFrameTermWrapper(Sequence):
             groupby_col,
             display_cols=None,
             usecols=None,
+            columns=2
         ):
         self.df = df
         self.sections = []
@@ -63,7 +64,7 @@ class DataFrameTermWrapper(Sequence):
     @property
     def width(self):
         
-        return max([len(i) for i in self.sections])
+        return max([i.width for i in self.sections])
     
     def __getitem__(self, index):
         pass

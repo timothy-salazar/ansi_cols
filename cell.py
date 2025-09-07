@@ -28,15 +28,6 @@ class ColCell():
         fmt_txt = self.lpad*' ' + fmt_text + self.rpad*' ' + ' '*extra_rpad
         return fmt_txt
 
-    # def __str__(self):
-    #     just_width = self.parent.width - self.extra_spaces
-    #     extra_rpad = just_width - len(self.contents)       
-    #     fmt_txt = self.parent.lpad*' '
-    #     fmt_text += self.formatter(self.contents) 
-    #     fmt_text += self.parent.rpad*' '
-    #     fmt_txt += ' '*extra_rpad
-    #     return fmt_txt
-
     def __repr__(self):
         return f'"{str(self)}"'
 
@@ -56,8 +47,8 @@ class Column(MutableSequence):
             header_lpad: int=2,
             header_formatter=UnderlineFormatter
         ):
-        self.lpad = lpad
-        self.rpad = rpad
+        self._lpad = lpad
+        self._rpad = rpad
         self.formatter = formatter
         self.header = header
         self.header_lpad = header_lpad
@@ -68,8 +59,8 @@ class Column(MutableSequence):
                 ColCell(
                     parent = self, 
                     contents = i,
-                    lpad = self.lpad,
-                    rpad = self.rpad,
+                    lpad = lpad,
+                    rpad = rpad,
                     formatter = self.formatter
                 ) 
             )
@@ -121,6 +112,25 @@ class Column(MutableSequence):
     @property
     def size(self):
         return self.fmt.size
+    
+    @property
+    def lpad(self):
+        return self._lpad
+
+    @lpad.setter
+    def lpad(self, value):
+        for cell in self.vals:
+            cell.lpad = value
+
+    @property
+    def rpad(self):
+        return self._lpad
+
+    @rpad.setter
+    def rpad(self, value):
+        for cell in self.vals:
+            cell.rpad = value
+
 
 class FormatCol(Sequence):
     """ Input:
@@ -225,8 +235,8 @@ class MultiCol(MutableSequence):
         if not self.cols:
             return 0
         if not self.override_width:
-            return sum([col.width for col in self.cols])
-
+            # return sum([col.width for col in self.cols])
+            return self.frame.width
         if isinstance(self.override_width, list):
             return sum(self.override_width)
         else:
@@ -236,7 +246,7 @@ class MultiCol(MutableSequence):
     def height(self):
         if not self.cols:
             return 0
-        return self.cols[0].height
+        return len(self.cols[0].fmt)
 
     @property
     def size(self):
@@ -325,7 +335,7 @@ class MultiFormat(Sequence):
         self.parent = parent
 
     def __len__(self):
-        return len(self.parent)
+        return self.parent.height
     
     def __getitem__(self, index):
         summify = lambda x,y: str(x) + str(y)
@@ -334,6 +344,10 @@ class MultiFormat(Sequence):
         if index == self.parent.selected:
             return self.parent.selected_formatter(line)
         return line
+    
+    @property
+    def width(self):
+        return sum([col.fmt.width for col in self.parent.cols])
 
 class BoxFrame(Sequence):
     def __init__(
@@ -369,9 +383,14 @@ class BoxFrame(Sequence):
 
     def __len__(self):
         """ The number of lines in the contents.
-        The box frame adds two lines: the top and bottom of the box.
+        The box frame always adds two lines: the top and bottom of the box.
+        It may add an extra line for the title and an extra line for the
+        headers
         """
-        return 2 + len(self.inner)
+        num_lines = 2 + len(self.inner)
+        if self.title:
+            num_lines += 1
+        return num_lines
 
     def __getitem__(self, index):
         bordered = [self.v + i + self.v for i in self.inner]
@@ -398,6 +417,10 @@ class BoxFrame(Sequence):
     @property
     def top(self):
         return self.tl + self.h*self.parent.width + self.tr
+
+    @property
+    def width(self):
+        return self.inner.width + 2
 
     @property
     def size(self):
