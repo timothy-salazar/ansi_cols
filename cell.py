@@ -100,10 +100,15 @@ class Column(MutableSequence):
     
     @property
     def width(self):
-        if not self.override_width:
-            return self.fmt.width
-        else:
-            return self.override_width
+        # if not self.override_width:
+        #     return self.fmt.width
+        # else:
+        #     return self.override_width
+        return self.fmt.width
+    
+    @width.setter
+    def width(self, value):
+        self.fmt.width = value
     
     @property
     def height(self):
@@ -174,6 +179,11 @@ class FormatCol(Sequence):
         """
         return max([len(i) for i in (self.header + self.parent.vals)])
 
+    @width.setter
+    def width(self, value):
+        for col in (self.header + self.parent.vals):
+            col.width = 
+
 class MultiCol(MutableSequence):
     def __init__(
             self,
@@ -242,6 +252,15 @@ class MultiCol(MutableSequence):
         else:
             return self.override_width
      
+    @property
+    def _widths(self):
+        return [col.width for col in self.cols]
+    
+    @_widths.setter
+    def _widths(self, value):
+        for col, col_width in zip(self.cols, value):
+            col.width 
+
     @property
     def height(self):
         if not self.cols:
